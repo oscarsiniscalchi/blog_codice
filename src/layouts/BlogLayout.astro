@@ -1,0 +1,71 @@
+---
+import BaseLayout from './BaseLayout.astro';
+import { languages, localizedPath, t, type Lang } from '../lib/i18n';
+
+type Props = {
+  lang: Lang;
+  title: string;
+  description?: string;
+  canonical?: string;
+  image?: string;
+  type?: 'website' | 'article';
+  publishedTime?: Date;
+  modifiedTime?: Date;
+  author?: string;
+  alternateLanguages?: Partial<Record<Lang, string>>;
+  jsonLd?: Record<string, unknown> | Record<string, unknown>[];
+  translationPath?: Partial<Record<Lang, string>>;
+};
+
+const props = Astro.props;
+const { lang, translationPath } = props;
+---
+
+<BaseLayout {...props}>
+  <header class="site-header">
+    <div class="page site-header__inner">
+      <a class="brand" href={localizedPath(lang)} aria-label={t(lang, 'siteName')}>
+        <span class="brand__name">CODICE</span>
+        <span class="brand__tag">{t(lang, 'tagline')}</span>
+      </a>
+
+      <nav class="nav" aria-label="Primary">
+        <a class="hide-sm" href={localizedPath(lang)}>{t(lang, 'home')}</a>
+        <a class="hide-sm" href={`${localizedPath(lang)}#categorias`}>{t(lang, 'categories')}</a>
+        <a href={`/${lang}/rss.xml`}>{t(lang, 'rss')}</a>
+        <div class="lang-switch" aria-label={t(lang, 'language')}>
+          {
+            languages.map((code, index) => (
+              <>
+                {index > 0 && <span>·</span>}
+                <a
+                  href={translationPath?.[code] ?? localizedPath(code)}
+                  aria-current={code === lang ? 'true' : undefined}
+                  hreflang={code}
+                >
+                  {code.toUpperCase()}
+                </a>
+              </>
+            ))
+          }
+        </div>
+        <a class="btn" href="https://codice.uy/#contacto">{t(lang, 'contact')} →</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <slot />
+  </main>
+
+  <footer class="site-footer">
+    <div class="page site-footer__inner">
+      <p>© {new Date().getFullYear()} CODICE · {t(lang, 'tagline')}</p>
+      <p>
+        <a href="https://codice.uy">{t(lang, 'mainSite')}</a>
+        ·
+        <a href={`/${lang}/rss.xml`}>{t(lang, 'rss')}</a>
+      </p>
+    </div>
+  </footer>
+</BaseLayout>

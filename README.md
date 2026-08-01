@@ -1,43 +1,89 @@
-# Astro Starter Kit: Minimal
+# CODICE Blog
 
-```sh
-npm create astro@latest -- --template minimal
+Multilingual static blog for CODICE cooperative members. Content lives as markdown in git under `contents/`.
+
+## Quick start
+
+```bash
+npm install
+npm run dev
 ```
 
-> 🧑‍🚀 **Seasoned astronaut?** Delete this file. Have fun!
+Open [http://localhost:4321/es](http://localhost:4321/es).
 
-## 🚀 Project Structure
+```bash
+npm run build
+npm run preview
+```
 
-Inside of your Astro project, you'll see the following folders and files:
+## Content model
 
 ```text
-/
-├── public/
-├── src/
-│   └── pages/
-│       └── index.astro
-└── package.json
+contents/
+  innovacion/                    → category /es/innovacion
+    _category.json               → optional titles/descriptions per language
+    ia/                          → subcategory /es/innovacion/ia
+      mantenimiento-predictivo_es.md
+      mantenimiento-predictivo_en.md
+    hoja-de-ruta_es.md
+  cooperativismo/
+    gobernanza-digital_es.md
 ```
 
-Astro looks for `.astro` or `.md` files in the `src/pages/` directory. Each page is exposed as a route based on its file name.
+| Rule | Behavior |
+|---|---|
+| Folder | Category or subcategory |
+| `article-title_es.md` | Spanish article at `/es/article-title` |
+| `article-title_en.md` | English article at `/en/article-title` |
+| Frontmatter | `title`, `description`, `author`, `date`, `updated`, `image`, `draft`, `tags` |
+| `_category.json` | Optional localized category metadata |
 
-There's nothing special about `src/components/`, but that's where we like to put any Astro/React/Vue/Svelte/Preact components.
+Article URLs are flat (slug only). Category URLs mirror the folder path. If an article slug equals a category path, the category wins.
 
-Any static assets, like images, can be placed in the `public/` directory.
+### Frontmatter example
 
-## 🧞 Commands
+```yaml
+---
+title: "Mantenimiento predictivo en cooperativas"
+description: "Cómo reducir detenciones con sensores y datos simples."
+author: "Matías Verges"
+date: 2026-07-15
+updated: 2026-07-20
+draft: false
+tags:
+  - ia
+---
+```
 
-All commands are run from the root of the project, from a terminal:
+### Category metadata example
 
-| Command                   | Action                                           |
-| :------------------------ | :----------------------------------------------- |
-| `npm install`             | Installs dependencies                            |
-| `npm run dev`             | Starts local dev server at `localhost:4321`      |
-| `npm run build`           | Build your production site to `./dist/`          |
-| `npm run preview`         | Preview your build locally, before deploying     |
-| `npm run astro ...`       | Run CLI commands like `astro add`, `astro check` |
-| `npm run astro -- --help` | Get help using the Astro CLI                     |
+```json
+{
+  "title": { "es": "Innovación", "en": "Innovation" },
+  "description": {
+    "es": "Ideas y herramientas para innovar.",
+    "en": "Ideas and tools to innovate."
+  }
+}
+```
 
-## 👀 Want to learn more?
+## Publishing workflow
 
-Feel free to check [our documentation](https://docs.astro.build) or jump into our [Discord server](https://astro.build/chat).
+1. Add or edit markdown under `contents/`
+2. Open a pull request
+3. Merge → CI builds static site → deploy to `blog.codice.uy`
+
+## Stack
+
+- [Astro](https://astro.build) (static)
+- Markdown content collections
+- `@astrojs/sitemap`
+- Per-language RSS at `/es/rss.xml` and `/en/rss.xml`
+
+## SEO included
+
+- Canonical URLs + `hreflang`
+- Open Graph / Twitter cards
+- JSON-LD (`Blog`, `BlogPosting`, `CollectionPage`, `BreadcrumbList`)
+- `sitemap-index.xml` + `robots.txt`
+- RSS feeds per language

@@ -1,0 +1,138 @@
+---
+import BlogLayout from '../../layouts/BlogLayout.astro';
+import {
+  formatDate,
+  getPublishedPosts,
+  getRootCategories,
+  parsePostId,
+} from '../../lib/content';
+import { isLang, languages, localizedPath, t, type Lang } from '../../lib/i18n';
+
+export function getStaticPaths() {
+  return languages.map((lang) => ({ params: { lang } }));
+}
+
+const { lang: langParam } = Astro.params;
+if (!langParam || !isLang(langParam)) {
+  return Astro.redirect('/es');
+}
+const lang: Lang = langParam;
+
+const categories = await getRootCategories(lang);
+const posts = await getPublishedPosts(lang);
+
+const alternateLanguages = Object.fromEntries(
+  languages.map((code) => [code, localizedPath(code)]),
+) as Record<Lang, string>;
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'Blog',
+  name: t(lang, 'siteName'),
+  description: t(lang, 'tagline'),
+  url: new URL(localizedPath(lang), Astro.site).href,
+  inLanguage: lang === 'es' ? 'es-UY' : 'en',
+  publisher: {
+    '@type': 'Organization',
+    name: 'CODICE',
+    url: 'https://codice.uy',
+  },
+};
+---
+
+<BlogLayout
+  lang={lang}
+  title={t(lang, 'siteName')}
+  description={
+    lang === 'es'
+      ? 'Blog de CODICE: innovación, tecnología y conocimiento aplicado para cooperativas.'
+      : 'CODICE blog: innovation, technology and applied knowledge for cooperatives.'
+  }
+  alternateLanguages={alternateLanguages}
+  translationPath={alternateLanguages}
+  jsonLd={jsonLd}
+>
+  <section class="page section hero">
+    <div class="eyebrow">
+      <div class="section-label" style="margin:0">00 / Blog</div>
+      <div class="meta">Uruguay · {new Date().getFullYear()}</div>
+    </div>
+    <div class="split-2">
+      <div>
+        <h1>
+          {
+            lang === 'es' ? (
+              <>
+                Conocimiento <em>compartido</em>
+                <span class="accent-mark" aria-hidden="true" />
+              </>
+            ) : (
+              <>
+                Knowledge <em>shared</em>
+                <span class="accent-mark" aria-hidden="true" />
+              </>
+            )
+          }
+        </h1>
+        <p>
+          {
+            lang === 'es'
+              ? 'Publicaciones de los socios de CODICE sobre innovación, tecnología y prácticas cooperativas.'
+              : 'Posts from CODICE members on innovation, technology and cooperative practices.'
+          }
+        </p>
+      </div>
+      <div>
+        <a class="btn" href="#articulos">{t(lang, 'latest')} →</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="page section" id="categorias" style="padding-top:0">
+    <div class="section-label">01 / {t(lang, 'allCategories')}</div>
+    {
+      categories.length === 0 ? (
+        <p class="empty">{t(lang, 'emptyHome')}</p>
+      ) : (
+        <div class="grid-cards">
+          {categories.map((category) => (
+            <a class="card-link" href={localizedPath(lang, category.path)}>
+              <h2>{category.title[lang]}</h2>
+              {category.description[lang] && <p>{category.description[lang]}</p>}
+              <span class="meta">
+                {category.childCategories.length} {t(lang, 'subcategories').toLowerCase()}
+                · {category.articles.length} {t(lang, 'articles').toLowerCase()}
+              </span>
+            </a>
+          ))}
+        </div>
+      )
+    }
+  </section>
+
+  <section class="page section" id="articulos" style="padding-top:0">
+    <div class="section-label">02 / {t(lang, 'latest')}</div>
+    {
+      posts.length === 0 ? (
+        <p class="empty">{t(lang, 'emptyHome')}</p>
+      ) : (
+        <div class="list-stack">
+          {posts.map((post) => {
+            const { slug, categoryPath } = parsePostId(post.id);
+            return (
+              <a class="article-item" href={localizedPath(lang, slug)}>
+                <div class="meta">
+                  {formatDate(post.data.date, lang)}
+                  {categoryPath && <> · {categoryPath}</>}
+                </div>
+                <h2>{post.data.title}</h2>
+                {post.data.description && <p>{post.data.description}</p>}
+                <span class="btn-ghost">{t(lang, 'readMore')} →</span>
+              </a>
+            );
+          })}
+        </div>
+      )
+    }
+  </section>
+</BlogLayout>

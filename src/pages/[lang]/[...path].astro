@@ -1,0 +1,380 @@
+---
+import { render } from 'astro:content';
+import BlogLayout from '../../layouts/BlogLayout.astro';
+import {
+  categoryExists,
+  estimateReadingMinutes,
+  formatDate,
+  getAllCategoryPaths,
+  getCategoryMeta,
+  getCategoryNode,
+  getPostBySlug,
+  getPostTranslations,
+  getPublishedPosts,
+  parsePostId,
+  type CategoryNode,
+  type PostEntry,
+} from '../../lib/content';
+import {
+  isLang,
+  languages,
+  localizedPath,
+  t,
+  type Lang,
+} from '../../lib/i18n';
+
+export async function getStaticPaths() {
+  const paths: {
+    params: { lang: string; path: string };
+    props: { kind: 'article' | 'category'; slug?: string; categoryPath?: string };
+  }[] = [];
+
+  for (const lang of languages) {
+    const posts = await getPublishedPosts(lang);
+    const reservedCategoryPaths = new Set(getAllCategoryPaths());
+
+    for (const post of posts) {
+      const { slug } = parsePostId(post.id);
+      // Category folder paths take precedence over article slugs at the same URL.
+      if (reservedCategoryPaths.has(slug)) continue;
+      paths.push({
+        params: { lang, path: slug },
+        props: { kind: 'article', slug },
+      });
+    }
+
+    for (const categoryPath of reservedCategoryPaths) {
+      paths.push({
+        params: { lang, path: categoryPath },
+        props: { kind: 'category', categoryPath },
+      });
+    }
+  }
+
+  return paths;
+}
+
+const { lang: langParam } = Astro.params;
+const { kind, slug, categoryPath } = Astro.props;
+
+if (!langParam || !isLang(langParam)) {
+  return Astro.redirect('/es');
+}
+
+const lang: Lang = langParam;
+
+let post: PostEntry | undefined;
+let Content: Awaited<ReturnType<typeof render>>['Content'] | undefined;
+let readingMinutes = 1;
+let parsed = slug
+  ? { slug, lang, categoryPath: '', id: '' }
+  : undefined;
+let alternateLanguages: Partial<Record<Lang, string>> = {};
+let translationPath: Partial<Record<Lang, string>> = {};
+let categoryNode: CategoryNode | undefined;
+let breadcrumbJson: Record<string, unknown>[] = [];
+let jsonLd: Record<string, unknown>[] = [];
+
+if (kind === 'article' && slug) {
+  post = await getPostBySlug(slug, lang);
+  if (!post) return Astro.redirect(localizedPath(lang));
+
+  parsed = parsePostId(post.id);
+  const translations = await getPostTranslations(slug);
+  const rendered = await render(post);
+  Content = rendered.Content;
+  readingMinutes = estimateReadingMinutes(post.body ?? '');
+
+  for (const code of languages) {
+    if (translations[code]) {
+      const href = localizedPath(code, slug);
+      alternateLanguages[code] = href;
+      translationPath[code] = href;
+    } else {
+      translationPath[code] = localizedPath(code);
+    }
+  }
+
+  breadcrumbJson = [
+    {
+      '@type': 'ListItem',
+      position: 1,
+      name: t(lang, 'home'),
+      item: new URL(localizedPath(lang), Astro.site).href,
+    },
+  ];
+
+  if (parsed.categoryPath) {
+    const segments = parsed.categoryPath.split('/');
+    segments.forEach((_, index) => {
+      const partial = segments.slice(0, index + 1).join('/');
+      const meta = getCategoryMeta(partial);
+      breadcrumbJson.push({
+        '@type': 'ListItem',
+        position: breadcrumbJson.length + 1,
+        name: meta.title[lang],
+        item: new URL(localizedPath(lang, partial), Astro.site).href,
+      });
+    });
+  }
+
+  breadcrumbJson.push({
+    '@type': 'ListItem',
+    position: breadcrumbJson.length + 1,
+    name: post.data.title,
+    item: new URL(localizedPath(lang, slug), Astro.site).href,
+  });
+
+  jsonLd = [
+    {
+      '@context': 'https://schema.org',
+      '@type': 'BlogPosting',
+      headline: post.data.title,
+      description: post.data.description,
+      datePublished: post.data.date.toISOString(),
+      dateModified: (post.data.updated ?? post.data.date).toISOString(),
+      inLanguage: lang === 'es' ? 'es-UY' : 'en',
+      author: {
+        '@type': 'Person',
+        name: post.data.author ?? 'CODICE',
+      },
+      publisher: {
+        '@type': 'Organization',
+        name: 'CODICE',
+        url: 'https://codice.uy',
+      },
+      mainEntityOfPage: new URL(localizedPath(lang, slug), Astro.site).href,
+      ...(post.data.image
+        ? { image: new URL(post.data.image, Astro.site).href }
+        : {}),
+    },
+    {
+      '@context': 'https://schema.org',
+      '@type': 'BreadcrumbList',
+      itemListElement: breadcrumbJson,
+    },
+  ];
+} else if (kind === 'category' && categoryPath && categoryExists(categoryPath)) {
+  categoryNode = await getCategoryNode(categoryPath, lang);
+  const segments = categoryPath.split('/');
+
+  alternateLanguages = Object.fromEntries(
+    languages.map((code) => [code, localizedPath(code, categoryPath)]),
+  ) as Record<Lang, string>;
+  translationPath = alternateLanguages;
+
+  breadcrumbJson = [
+    {
+      '@type': 'ListItem',
+      position: 1,
+      name: t(lang, 'home'),
+      item: new URL(localizedPath(lang), Astro.site).href,
+    },
+    ...segments.map((_, index) => {
+      const partial = segments.slice(0, index + 1).join('/');
+      const meta = getCategoryMeta(partial);
+      return {
+        '@type': 'ListItem',
+        position: index + 2,
+        name: meta.title[lang],
+        item: new URL(localizedPath(lang, partial), Astro.site).href,
+      };
+    }),
+  ];
+
+  jsonLd = [
+    {
+      '@context': 'https://schema.org',
+      '@type': 'CollectionPage',
+      name: categoryNode.title[lang],
+      description: categoryNode.description[lang],
+      url: new URL(localizedPath(lang, categoryPath), Astro.site).href,
+      inLanguage: lang === 'es' ? 'es-UY' : 'en',
+    },
+    {
+      '@context': 'https://schema.org',
+      '@type': 'BreadcrumbList',
+      itemListElement: breadcrumbJson,
+    },
+  ];
+} else {
+  return Astro.redirect(localizedPath(lang));
+}
+
+const categoryMeta =
+  parsed?.categoryPath ? getCategoryMeta(parsed.categoryPath) : null;
+const categorySegments = categoryPath ? categoryPath.split('/') : [];
+---
+
+{
+  kind === 'article' && post && Content && parsed && (
+    <BlogLayout
+      lang={lang}
+      title={post.data.title}
+      description={post.data.description ?? post.data.title}
+      type="article"
+      publishedTime={post.data.date}
+      modifiedTime={post.data.updated ?? post.data.date}
+      author={post.data.author}
+      image={post.data.image}
+      alternateLanguages={alternateLanguages}
+      translationPath={translationPath}
+      jsonLd={jsonLd}
+    >
+      <article class="page">
+        <header class="article-header">
+          <nav class="breadcrumbs" aria-label="Breadcrumb">
+            <a href={localizedPath(lang)}>{t(lang, 'home')}</a>
+            {parsed.categoryPath &&
+              parsed.categoryPath.split('/').map((_, index, arr) => {
+                const partial = arr.slice(0, index + 1).join('/');
+                const meta = getCategoryMeta(partial);
+                return (
+                  <>
+                    <span>/</span>
+                    <a href={localizedPath(lang, partial)}>{meta.title[lang]}</a>
+                  </>
+                );
+              })}
+            <span>/</span>
+            <span aria-current="page">{post.data.title}</span>
+          </nav>
+
+          <h1>
+            {post.data.title}
+            <span class="accent-mark" aria-hidden="true" />
+          </h1>
+          {post.data.description && <p class="lede">{post.data.description}</p>}
+
+          <div class="article-meta meta">
+            {post.data.author && (
+              <span>
+                {t(lang, 'by')} {post.data.author}
+              </span>
+            )}
+            <span>
+              {t(lang, 'published')} {formatDate(post.data.date, lang)}
+            </span>
+            {post.data.updated && (
+              <span>
+                {t(lang, 'updated')} {formatDate(post.data.updated, lang)}
+              </span>
+            )}
+            <span>
+              {readingMinutes} {t(lang, 'minutesRead')}
+            </span>
+            {categoryMeta && parsed.categoryPath && (
+              <a href={localizedPath(lang, parsed.categoryPath)}>
+                {t(lang, 'relatedCategory')}: {categoryMeta.title[lang]}
+              </a>
+            )}
+          </div>
+        </header>
+
+        <div class="prose">
+          <Content />
+        </div>
+
+        <p style="margin: 3rem 0 4rem">
+          <a class="btn-ghost" href={localizedPath(lang)}>
+            ← {t(lang, 'backHome')}
+          </a>
+        </p>
+      </article>
+    </BlogLayout>
+  )
+}
+
+{
+  kind === 'category' && categoryNode && categoryPath && (
+    <BlogLayout
+      lang={lang}
+      title={categoryNode.title[lang]}
+      description={
+        categoryNode.description[lang] ||
+        (lang === 'es'
+          ? `Artículos y subcategorías en ${categoryNode.title[lang]}.`
+          : `Articles and subcategories in ${categoryNode.title[lang]}.`)
+      }
+      alternateLanguages={alternateLanguages}
+      translationPath={translationPath}
+      jsonLd={jsonLd}
+    >
+      <section class="page section">
+        <nav class="breadcrumbs" aria-label="Breadcrumb">
+          <a href={localizedPath(lang)}>{t(lang, 'home')}</a>
+          {categorySegments.map((_, index, arr) => {
+            const partial = arr.slice(0, index + 1).join('/');
+            const meta = getCategoryMeta(partial);
+            const isLast = index === arr.length - 1;
+            return (
+              <>
+                <span>/</span>
+                {isLast ? (
+                  <span aria-current="page">{meta.title[lang]}</span>
+                ) : (
+                  <a href={localizedPath(lang, partial)}>{meta.title[lang]}</a>
+                )}
+              </>
+            );
+          })}
+        </nav>
+
+        <div class="eyebrow">
+          <div class="section-label" style="margin:0">
+            {String(categorySegments.length).padStart(2, '0')} / {t(lang, 'categories')}
+          </div>
+          <div class="meta">{categoryPath}</div>
+        </div>
+
+        <h1>
+          {categoryNode.title[lang]}
+          <span class="accent-mark" aria-hidden="true" />
+        </h1>
+        {categoryNode.description[lang] && (
+          <p style="margin-top:1rem;max-width:48ch;color:var(--fg-3)">
+            {categoryNode.description[lang]}
+          </p>
+        )}
+      </section>
+
+      {categoryNode.childCategories.length > 0 && (
+        <section class="page section" style="padding-top:0">
+          <div class="section-label">{t(lang, 'subcategories')}</div>
+          <div class="grid-cards">
+            {categoryNode.childCategories.map((child) => (
+              <a class="card-link" href={localizedPath(lang, child.path)}>
+                <h2>{child.title[lang]}</h2>
+                {child.description[lang] && <p>{child.description[lang]}</p>}
+                <span class="meta">
+                  {child.articles.length} {t(lang, 'articles').toLowerCase()}
+                </span>
+              </a>
+            ))}
+          </div>
+        </section>
+      )}
+
+      <section class="page section" style="padding-top:0">
+        <div class="section-label">{t(lang, 'articles')}</div>
+        {categoryNode.articles.length === 0 ? (
+          <p class="empty">{t(lang, 'emptyCategory')}</p>
+        ) : (
+          <div class="list-stack">
+            {categoryNode.articles.map((entry) => {
+              const { slug: postSlug } = parsePostId(entry.id);
+              return (
+                <a class="article-item" href={localizedPath(lang, postSlug)}>
+                  <div class="meta">{formatDate(entry.data.date, lang)}</div>
+                  <h2>{entry.data.title}</h2>
+                  {entry.data.description && <p>{entry.data.description}</p>}
+                  <span class="btn-ghost">{t(lang, 'readMore')} →</span>
+                </a>
+              );
+            })}
+          </div>
+        )}
+      </section>
+    </BlogLayout>
+  )
+}
