@@ -1,7 +1,8 @@
 # Automated translation pipeline
 
 Spec for generating missing language versions of blog posts on the author's
-machine, before anything reaches the remote. Not implemented yet.
+machine, before anything reaches the remote. Implemented under `scripts/`
+with husky `pre-commit` / `pre-push` hooks.
 
 ## Goal
 

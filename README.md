@@ -20,6 +20,7 @@ npm run preview
 
 ```text
 contents/
+  _glossary.json                 → tag/term mappings for the translate script
   innovacion/                    → category /es/innovacion
     _category.json               → optional titles/descriptions per language
     ia/                          → subcategory /es/innovacion/ia
@@ -69,9 +70,26 @@ tags:
 
 ## Publishing workflow
 
-1. Add or edit markdown under `contents/`
-2. Open a pull request
-3. Merge → CI builds static site → deploy to `blog.codice.uy`
+1. Add or edit markdown under `contents/` (write in one language; usually Spanish)
+2. `git commit` — the pre-commit hook generates missing translations into the same commit
+3. Open a pull request
+4. Merge → CI builds static site → deploy to `blog.codice.uy`
+
+### Translations
+
+Copy `.env.example` to `.env` and set `ANTHROPIC_API_KEY` (or `OPENAI_API_KEY`). Hooks install via `npm install` (`prepare` → husky).
+
+| Command | Purpose |
+|---|---|
+| `npm run translate` | Fill missing/stale translations for the whole repo |
+| `npm run translate -- --staged` | Hook mode — only staged `contents/**` |
+| `npm run translate -- --dry-run` | Print the plan, write nothing |
+| `npm run check:translations` | Offline validation gate (also runs on `pre-push`) |
+| `npm run check:translations -- --report` | Source-vs-translation structure summary |
+
+Escape hatches: `SKIP_TRANSLATE=1 git commit` skips generation; `--no-verify` skips hooks.
+
+On Windows GUI git clients, if hooks cannot find `node`, create `~/.config/husky/init.sh` that puts Node on `PATH` (Husky v9 sources it automatically). See `docs/translation-pipeline.md`.
 
 ## Stack
 

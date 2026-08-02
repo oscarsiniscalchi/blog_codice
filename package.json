@@ -10,7 +10,10 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
-    "astro": "astro"
+    "astro": "astro",
+    "prepare": "husky",
+    "translate": "node --env-file-if-exists=.env scripts/translate.mjs",
+    "check:translations": "node scripts/check-translations.mjs"
   },
   "dependencies": {
     "@astrojs/sitemap": "^3.6.0",
@@ -19,5 +22,10 @@
     "@fontsource/space-grotesk": "^5.3.0",
     "@fontsource/space-mono": "^5.3.0",
     "astro": "^7.1.6"
+  },
+  "devDependencies": {
+    "@anthropic-ai/sdk": "^0.115.0",
+    "gray-matter": "^4.0.3",
+    "husky": "^9.1.7"
   }
 }

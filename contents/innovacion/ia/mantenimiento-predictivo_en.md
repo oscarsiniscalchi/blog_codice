@@ -4,10 +4,17 @@ description: "How to reduce downtime with sensors, simple data and a realistic r
 author: "Matías Verges"
 date: 2026-07-15
 updated: 2026-07-20
+draft: false
 tags:
   - ai
   - operations
-draft: false
+i18n:
+  source: es
+  source_hash: sha256:c179cb051aea4817540b5527c01d6d4c66cca2df13b1d389d98cfe0022d9e632
+  generated: false
+  reviewed: true
+  model: manual
+  generated_at: 2026-07-20
 ---
 
 Productive cooperatives often pay twice for a failure: downtime and emergency repair costs.

@@ -3,9 +3,16 @@ title: "How to build a roadmap you can actually execute"
 description: "Prioritize by impact and effort to turn diagnosis into action."
 author: "Santiago Mollajoli"
 date: 2026-06-02
+draft: false
 tags:
   - method
-draft: false
+i18n:
+  source: es
+  source_hash: sha256:0cbfde13792aa75ee047309ba68a7205becc637e0c70cbac666e922834d5bae2
+  generated: false
+  reviewed: true
+  model: manual
+  generated_at: 2026-06-02
 ---
 
 A roadmap is not a wish list. It is an agreement on **what gets done first** and why.

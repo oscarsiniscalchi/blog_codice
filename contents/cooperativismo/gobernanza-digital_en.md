@@ -3,9 +3,16 @@ title: "Digital governance without losing the cooperative spirit"
 description: "Clear decisions, shared data and explicit roles to sustain transformation."
 author: "Ignacio Ingold"
 date: 2026-05-10
+draft: false
 tags:
   - governance
-draft: false
+i18n:
+  source: es
+  source_hash: sha256:e612ee65059c5fdda404d304c10fbbd85af33c919a98734840e2bf708d048389
+  generated: false
+  reviewed: true
+  model: manual
+  generated_at: 2026-05-10
 ---
 
 Digitizing a cooperative is not just buying software. It is reordering **who decides**, with which information and on which timeline.
