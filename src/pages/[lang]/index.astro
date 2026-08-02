@@ -6,7 +6,14 @@ import {
   getRootCategories,
   parsePostId,
 } from '../../lib/content';
-import { isLang, languages, localizedPath, t, type Lang } from '../../lib/i18n';
+import {
+  isLang,
+  languages,
+  localeMeta,
+  localizedPath,
+  t,
+  type Lang,
+} from '../../lib/i18n';
 
 export function getStaticPaths() {
   return languages.map((lang) => ({ params: { lang } }));
@@ -31,23 +38,52 @@ const jsonLd = {
   name: t(lang, 'siteName'),
   description: t(lang, 'tagline'),
   url: new URL(localizedPath(lang), Astro.site).href,
-  inLanguage: lang === 'es' ? 'es-UY' : 'en',
+  inLanguage: localeMeta[lang].bcp47,
   publisher: {
     '@type': 'Organization',
     name: 'CODICE',
     url: 'https://codice.uy',
   },
 };
+
+const homeCopy = {
+  es: {
+    description:
+      'Blog de CODICE: innovación, tecnología y conocimiento aplicado para cooperativas.',
+    headline: { before: 'Conocimiento ', em: 'compartido' },
+    lead:
+      'Publicaciones de los socios de CODICE sobre innovación, tecnología y prácticas cooperativas.',
+  },
+  en: {
+    description:
+      'CODICE blog: innovation, technology and applied knowledge for cooperatives.',
+    headline: { before: 'Knowledge ', em: 'shared' },
+    lead:
+      'Posts from CODICE members on innovation, technology and cooperative practices.',
+  },
+  pt: {
+    description:
+      'Blog da CODICE: inovação, tecnologia e conhecimento aplicado para cooperativas.',
+    headline: { before: 'Conhecimento ', em: 'compartilhado' },
+    lead:
+      'Publicações dos associados da CODICE sobre inovação, tecnologia e práticas cooperativas.',
+  },
+} as const satisfies Record<
+  Lang,
+  {
+    description: string;
+    headline: { before: string; em: string };
+    lead: string;
+  }
+>;
+
+const copy = homeCopy[lang];
 ---
 
 <BlogLayout
   lang={lang}
   title={t(lang, 'siteName')}
-  description={
-    lang === 'es'
-      ? 'Blog de CODICE: innovación, tecnología y conocimiento aplicado para cooperativas.'
-      : 'CODICE blog: innovation, technology and applied knowledge for cooperatives.'
-  }
+  description={copy.description}
   alternateLanguages={alternateLanguages}
   translationPath={alternateLanguages}
   jsonLd={jsonLd}
@@ -60,27 +96,10 @@ const jsonLd = {
     <div class="split-2">
       <div>
         <h1>
-          {
-            lang === 'es' ? (
-              <>
-                Conocimiento <em>compartido</em>
-                <span class="accent-mark" aria-hidden="true" />
-              </>
-            ) : (
-              <>
-                Knowledge <em>shared</em>
-                <span class="accent-mark" aria-hidden="true" />
-              </>
-            )
-          }
+          {copy.headline.before}<em>{copy.headline.em}</em>
+          <span class="accent-mark" aria-hidden="true" />
         </h1>
-        <p>
-          {
-            lang === 'es'
-              ? 'Publicaciones de los socios de CODICE sobre innovación, tecnología y prácticas cooperativas.'
-              : 'Posts from CODICE members on innovation, technology and cooperative practices.'
-          }
-        </p>
+        <p>{copy.lead}</p>
       </div>
       <div>
         <a class="btn" href="#articulos">{t(lang, 'latest')} →</a>

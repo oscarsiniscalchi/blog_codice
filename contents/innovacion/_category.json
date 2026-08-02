@@ -1,10 +1,12 @@
 {
   "title": {
     "es": "Innovación",
-    "en": "Innovation"
+    "en": "Innovation",
+    "pt": "Inovação"
   },
   "description": {
     "es": "Ideas, métodos y herramientas para innovar en cooperativas.",
-    "en": "Ideas, methods and tools to innovate in cooperatives."
+    "en": "Ideas, methods and tools to innovate in cooperatives.",
+    "pt": "Ideias, métodos e ferramentas para inovar em cooperativas."
   }
 }

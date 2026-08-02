@@ -1,7 +1,7 @@
 import { getCollection, type CollectionEntry } from 'astro:content';
 import fs from 'node:fs';
 import path from 'node:path';
-import { defaultLang, isLang, type Lang } from './i18n';
+import { defaultLang, isLang, languages, localeMeta, type Lang } from './i18n';
 
 const CONTENTS_ROOT = path.resolve(process.cwd(), 'contents');
 
@@ -96,17 +96,18 @@ export function getCategoryMeta(categoryPath: string): CategoryMeta {
 
   const fallback = humanize(slug || 'blog');
 
+  const title = {} as Record<Lang, string>;
+  const description = {} as Record<Lang, string>;
+  for (const lang of languages) {
+    title[lang] = fileMeta?.title?.[lang] ?? fallback;
+    description[lang] = fileMeta?.description?.[lang] ?? '';
+  }
+
   return {
     path: categoryPath,
     slug,
-    title: {
-      es: fileMeta?.title?.es ?? fallback,
-      en: fileMeta?.title?.en ?? fallback,
-    },
-    description: {
-      es: fileMeta?.description?.es ?? '',
-      en: fileMeta?.description?.en ?? '',
-    },
+    title,
+    description,
     children,
   };
 }
@@ -202,7 +203,7 @@ export function estimateReadingMinutes(body: string): number {
 }
 
 export function formatDate(date: Date, lang: Lang): string {
-  return new Intl.DateTimeFormat(lang === 'es' ? 'es-UY' : 'en-GB', {
+  return new Intl.DateTimeFormat(localeMeta[lang].intl, {
     year: 'numeric',
     month: 'long',
     day: 'numeric',

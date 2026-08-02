@@ -1,6 +1,34 @@
-export const languages = ['es', 'en'] as const;
+export const languages = ['es', 'en', 'pt'] as const;
 export type Lang = (typeof languages)[number];
 export const defaultLang: Lang = 'es';
+
+/** BCP-47 / Open Graph / RSS tags per site language. */
+export const localeMeta = {
+  es: {
+    hreflang: 'es-UY',
+    og: 'es_UY',
+    bcp47: 'es-UY',
+    intl: 'es-UY',
+    rss: 'es-uy',
+  },
+  en: {
+    hreflang: 'en',
+    og: 'en_US',
+    bcp47: 'en',
+    intl: 'en-GB',
+    rss: 'en',
+  },
+  pt: {
+    hreflang: 'pt-BR',
+    og: 'pt_BR',
+    bcp47: 'pt-BR',
+    intl: 'pt-BR',
+    rss: 'pt-br',
+  },
+} as const satisfies Record<
+  Lang,
+  { hreflang: string; og: string; bcp47: string; intl: string; rss: string }
+>;
 
 export const ui = {
   es: {
@@ -48,6 +76,29 @@ export const ui = {
     mainSite: 'codice.uy',
     rss: 'RSS',
     minutesRead: 'min read',
+  },
+  pt: {
+    siteName: 'CODICE Blog',
+    tagline: 'Conhecimento aplicado',
+    home: 'Início',
+    categories: 'Categorias',
+    subcategories: 'Subcategorias',
+    articles: 'Artigos',
+    latest: 'Últimas publicações',
+    readMore: 'Ler artigo',
+    by: 'Por',
+    published: 'Publicado',
+    updated: 'Atualizado',
+    backHome: 'Voltar ao início',
+    language: 'Idioma',
+    relatedCategory: 'Categoria',
+    emptyCategory: 'Ainda não há artigos nesta categoria.',
+    emptyHome: 'Ainda não há publicações.',
+    allCategories: 'Explorar por categoria',
+    contact: 'Contato',
+    mainSite: 'codice.uy',
+    rss: 'RSS',
+    minutesRead: 'min de leitura',
   },
 } as const;
 

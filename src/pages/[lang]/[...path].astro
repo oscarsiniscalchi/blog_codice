@@ -18,6 +18,7 @@ import {
 import {
   isLang,
   languages,
+  localeMeta,
   localizedPath,
   t,
   type Lang,
@@ -133,7 +134,7 @@ if (kind === 'article' && slug) {
       description: post.data.description,
       datePublished: post.data.date.toISOString(),
       dateModified: (post.data.updated ?? post.data.date).toISOString(),
-      inLanguage: lang === 'es' ? 'es-UY' : 'en',
+      inLanguage: localeMeta[lang].bcp47,
       author: {
         '@type': 'Person',
         name: post.data.author ?? 'CODICE',
@@ -189,7 +190,7 @@ if (kind === 'article' && slug) {
       name: categoryNode.title[lang],
       description: categoryNode.description[lang],
       url: new URL(localizedPath(lang, categoryPath), Astro.site).href,
-      inLanguage: lang === 'es' ? 'es-UY' : 'en',
+      inLanguage: localeMeta[lang].bcp47,
     },
     {
       '@context': 'https://schema.org',
@@ -292,9 +293,11 @@ const categorySegments = categoryPath ? categoryPath.split('/') : [];
       title={categoryNode.title[lang]}
       description={
         categoryNode.description[lang] ||
-        (lang === 'es'
-          ? `Artículos y subcategorías en ${categoryNode.title[lang]}.`
-          : `Articles and subcategories in ${categoryNode.title[lang]}.`)
+        ({
+          es: `Artículos y subcategorías en ${categoryNode.title[lang]}.`,
+          en: `Articles and subcategories in ${categoryNode.title[lang]}.`,
+          pt: `Artigos e subcategorias em ${categoryNode.title[lang]}.`,
+        } satisfies Record<Lang, string>)[lang]
       }
       alternateLanguages={alternateLanguages}
       translationPath={translationPath}

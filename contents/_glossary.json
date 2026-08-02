@@ -1,16 +1,33 @@
 {
   "tags": {
-    "ia": "ai",
-    "operaciones": "operations",
-    "metodo": "method",
-    "gobernanza": "governance"
+    "en": {
+      "ia": "ai",
+      "operaciones": "operations",
+      "metodo": "method",
+      "gobernanza": "governance"
+    },
+    "pt": {
+      "ia": "ia",
+      "operaciones": "operacoes",
+      "metodo": "metodo",
+      "gobernanza": "governanca"
+    }
   },
   "locked": ["CODICE", "codice.uy", "Hoja de Ruta"],
   "terms": {
-    "cooperativa": "cooperative",
-    "socio": "member",
-    "socios": "members",
-    "mantenimiento predictivo": "predictive maintenance",
-    "gobernanza": "governance"
+    "en": {
+      "cooperativa": "cooperative",
+      "socio": "member",
+      "socios": "members",
+      "mantenimiento predictivo": "predictive maintenance",
+      "gobernanza": "governance"
+    },
+    "pt": {
+      "cooperativa": "cooperativa",
+      "socio": "associado",
+      "socios": "associados",
+      "mantenimiento predictivo": "manutenção preditiva",
+      "gobernanza": "governança"
+    }
   }
 }

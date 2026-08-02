@@ -36,6 +36,7 @@ contents/
 | Folder | Category or subcategory |
 | `article-title_es.md` | Spanish article at `/es/article-title` |
 | `article-title_en.md` | English article at `/en/article-title` |
+| `article-title_pt.md` | Portuguese article at `/pt/article-title` |
 | Frontmatter | `title`, `description`, `author`, `date`, `updated`, `image`, `draft`, `tags` |
 | `_category.json` | Optional localized category metadata |
 

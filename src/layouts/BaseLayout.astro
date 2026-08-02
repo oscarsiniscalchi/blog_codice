@@ -1,6 +1,6 @@
 ---
 import '../styles/global.css';
-import { t, type Lang } from '../lib/i18n';
+import { defaultLang, languages, localeMeta, t, type Lang } from '../lib/i18n';
 
 type Props = {
   lang: Lang;
@@ -62,24 +62,29 @@ const jsonLdBlocks = jsonLd
         alternateLanguages[code] ? (
           <link
             rel="alternate"
-            hreflang={code === 'es' ? 'es-UY' : code}
+            hreflang={localeMeta[code].hreflang}
             href={new URL(alternateLanguages[code]!, Astro.site).href}
           />
         ) : null,
       )
     }
     {
-      alternateLanguages.es || alternateLanguages.en ? (
-        <link
-          rel="alternate"
-          hreflang="x-default"
-          href={new URL(alternateLanguages.es ?? alternateLanguages.en!, Astro.site).href}
-        />
-      ) : null
+      (() => {
+        const xDefault =
+          alternateLanguages[defaultLang] ??
+          languages.map((code) => alternateLanguages[code]).find(Boolean);
+        return xDefault ? (
+          <link
+            rel="alternate"
+            hreflang="x-default"
+            href={new URL(xDefault, Astro.site).href}
+          />
+        ) : null;
+      })()
     }
 
     <meta property="og:site_name" content={siteName} />
-    <meta property="og:locale" content={lang === 'es' ? 'es_UY' : 'en_US'} />
+    <meta property="og:locale" content={localeMeta[lang].og} />
     <meta property="og:type" content={type} />
     <meta property="og:title" content={fullTitle} />
     <meta property="og:description" content={description} />

@@ -2,7 +2,7 @@ import {
   getPublishedPosts,
   parsePostId,
 } from '../../lib/content';
-import { isLang, localizedPath, t, languages } from '../../lib/i18n';
+import { isLang, localeMeta, localizedPath, t, languages } from '../../lib/i18n';
 
 export function getStaticPaths() {
   return languages.map((lang) => ({ params: { lang } }));
@@ -50,7 +50,7 @@ export async function GET({ params, site }) {
     <link>${base}${localizedPath(lang)}</link>
     <atom:link href="${base}/${lang}/rss.xml" rel="self" type="application/rss+xml" />
     <description>${escapeXml(t(lang, 'tagline'))}</description>
-    <language>${lang === 'es' ? 'es-uy' : 'en'}</language>
+    <language>${localeMeta[lang].rss}</language>
     ${items}
   </channel>
 </rss>`;

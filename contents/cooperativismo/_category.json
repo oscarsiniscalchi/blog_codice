@@ -1,10 +1,12 @@
 {
   "title": {
     "es": "Cooperativismo",
-    "en": "Cooperativism"
+    "en": "Cooperativism",
+    "pt": "Cooperativismo"
   },
   "description": {
     "es": "Gobernanza, cultura y prácticas del modelo cooperativo.",
-    "en": "Governance, culture and practices of the cooperative model."
+    "en": "Governance, culture and practices of the cooperative model.",
+    "pt": "Governança, cultura e práticas do modelo cooperativo."
   }
 }

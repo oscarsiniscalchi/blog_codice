@@ -1,10 +1,12 @@
 {
   "title": {
     "es": "Inteligencia artificial",
-    "en": "Artificial intelligence"
+    "en": "Artificial intelligence",
+    "pt": "Inteligência artificial"
   },
   "description": {
     "es": "Aplicaciones prácticas de IA en el territorio productivo.",
-    "en": "Practical AI applications in productive territories."
+    "en": "Practical AI applications in productive territories.",
+    "pt": "Aplicações práticas de IA no território produtivo."
   }
 }
