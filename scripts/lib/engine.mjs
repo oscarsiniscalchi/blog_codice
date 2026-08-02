@@ -118,9 +118,10 @@ async function callOpenAI({ system, user, model }) {
 }
 
 /**
+ * Shared LLM call with retry/backoff. Used by translate and style passes.
  * @param {{ system: string, user: string }} opts
  */
-async function callWithRetry({ system, user }) {
+export async function llmComplete({ system, user }) {
   const model = getModelId();
   const provider = process.env.ANTHROPIC_API_KEY
     ? 'anthropic'
@@ -153,6 +154,10 @@ async function callWithRetry({ system, user }) {
   throw lastError;
 }
 
+function stripFenceWrapper(text) {
+  return text.replace(/^```(?:markdown|md)?\n?/i, '').replace(/\n?```$/i, '');
+}
+
 /**
  * Translate markdown body. Masks, calls LLM, restores. Retries on bad restore.
  * @param {string} body
@@ -166,9 +171,8 @@ export async function translateBody(body, sourceLang, targetLang) {
 
   let lastRestoreError = null;
   for (let attempt = 0; attempt < 2; attempt++) {
-    const { text, model } = await callWithRetry({ system, user });
-    const cleaned = text.replace(/^```(?:markdown|md)?\n?/i, '').replace(/\n?```$/i, '');
-    const restored = tryRestore(cleaned, tokens);
+    const { text, model } = await llmComplete({ system, user });
+    const restored = tryRestore(stripFenceWrapper(text), tokens);
     if (restored != null) {
       return { body: restored, model };
     }
@@ -188,6 +192,53 @@ export async function translateString(text, sourceLang, targetLang, hint = 'phra
   if (!text?.trim()) return { text: text ?? '', model: getModelId() };
   const system = buildSystemPrompt(sourceLang, targetLang);
   const user = `Translate this ${hint} to ${LANG_NAMES[targetLang] ?? targetLang}. Return only the translation, no quotes.\n\n${text}`;
-  const { text: out, model } = await callWithRetry({ system, user });
+  const { text: out, model } = await llmComplete({ system, user });
+  return { text: out.trim().replace(/^["']|["']$/g, ''), model };
+}
+
+/**
+ * Apply editorial style to a markdown body. Masks mechanical bits, restores after.
+ * @param {string} body
+ * @param {string} systemPrompt
+ */
+export async function styleBody(body, systemPrompt) {
+  const { masked, tokens } = mask(body);
+  const user = [
+    'Rewrite the following markdown so it follows the style guide in the system prompt.',
+    'Preserve every ⟦Tn⟧ placeholder exactly.',
+    'Keep markdown structure identical (heading levels/count, lists, links, code fences, blockquotes).',
+    'Return only the rewritten markdown body — no commentary, no wrapper fences.',
+    '',
+    masked,
+  ].join('\n');
+
+  let lastError = null;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const { text, model } = await llmComplete({ system: systemPrompt, user });
+    const restored = tryRestore(stripFenceWrapper(text), tokens);
+    if (restored == null) {
+      lastError = new Error('Mask restore failed after style pass');
+      continue;
+    }
+    return { body: restored, model };
+  }
+  throw lastError;
+}
+
+/**
+ * Light style pass for a short frontmatter string.
+ * @param {string} text
+ * @param {string} systemPrompt
+ * @param {string} [hint]
+ */
+export async function styleString(text, systemPrompt, hint = 'phrase') {
+  if (!text?.trim()) return { text: text ?? '', model: getModelId() };
+  const user = [
+    `Rewrite this ${hint} to follow the style guide.`,
+    'Keep the same language. Return only the rewritten text, no quotes or commentary.',
+    '',
+    text,
+  ].join('\n');
+  const { text: out, model } = await llmComplete({ system: systemPrompt, user });
   return { text: out.trim().replace(/^["']|["']$/g, ''), model };
 }

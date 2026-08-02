@@ -1,5 +1,7 @@
 #!/usr/bin/env sh
-if [ "$SKIP_TRANSLATE" = "1" ]; then
-  exit 0
+if [ "$SKIP_STYLE" != "1" ]; then
+  node --env-file-if-exists=.env scripts/style.mjs --staged || exit $?
 fi
-node --env-file-if-exists=.env scripts/translate.mjs --staged
+if [ "$SKIP_TRANSLATE" != "1" ]; then
+  node --env-file-if-exists=.env scripts/translate.mjs --staged || exit $?
+fi

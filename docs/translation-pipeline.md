@@ -36,6 +36,7 @@ make the pipeline start producing Portuguese.
 
 ```
 scripts/
+  style.mjs                # editorial style pass on source posts (before translate)
   translate.mjs            # generate missing/stale translations
   check-translations.mjs   # validation gate, no network, no API key
   lib/
@@ -44,12 +45,18 @@ scripts/
     mask.mjs               # protect code blocks, inline code, URLs
     engine.mjs             # LLM call, retry, chunking
     glossary.mjs           # load contents/_glossary.json
+    style-guide.mjs        # load docs/style-guide.md + provenance helpers
 .husky/
   pre-commit
   pre-push
+docs/
+  style-guide.md           # evolvable editorial prompt (injected into the model)
 ```
 
 ```
+npm run style                         # style source posts that need it
+npm run style -- --staged             # only staged source posts (hook mode)
+npm run style -- --dry-run            # print plan, write nothing
 npm run translate                     # whole repo, fills every gap
 npm run translate -- --staged         # only staged content files (hook mode)
 npm run translate -- --dry-run        # print plan, write nothing
@@ -76,17 +83,22 @@ single JSON config, fine since we only need two hooks) or `lefthook` (Go binary,
 parallel, better Windows story). Husky is the default recommendation only
 because it is what everyone recognizes.
 
-### `pre-commit` — generate
+### `pre-commit` — style, then generate
 
 ```
-staged files under contents/** ?  → no: exit 0 (fast path, most commits)
-                                  → yes: node --env-file-if-exists=.env scripts/translate.mjs --staged
-                                         git add <generated files>
-                                         print summary
+staged markdown under contents/** ?
+  → no: each script exits 0 (fast path)
+  → yes: node ... scripts/style.mjs --staged      # rewrite source against docs/style-guide.md
+         node ... scripts/translate.mjs --staged  # fill missing/stale languages
+         each script git-adds the files it wrote
 ```
 
-Generated files land **in the same commit** as the source. That keeps a post and
-its translations atomic in history, which matters for the staleness hash later.
+Style runs first so translation sees the polished source. Generated files land
+**in the same commit** as the source. That keeps a post and its translations
+atomic in history, which matters for the staleness hash later.
+
+Authors keep control of style: edit after the pass, then set
+`style.reviewed: true` to lock; or `SKIP_STYLE=1` for one commit.
 
 Review happens before the commit finishes only in the sense that you see the
 summary; the real review surface is `git show HEAD` or amending. Do not try to
@@ -102,9 +114,9 @@ slow enough that most people will disable it.
 
 ### Escape hatches
 
-`--no-verify` bypasses both. `SKIP_TRANSLATE=1 git commit` skips generation but
-keeps verification. Both are legitimate — a work-in-progress commit on a local
-branch should not require an API round trip.
+`--no-verify` bypasses the hook. `SKIP_STYLE=1` / `SKIP_TRANSLATE=1` skip one
+step but keep the other (and keep `pre-push` verification). Legitimate for
+work-in-progress commits that should not require an API round trip.
 
 ## Windows notes
 

@@ -10,6 +10,7 @@ const FIELD_ORDER = [
   'image',
   'draft',
   'tags',
+  'style',
   'i18n',
 ];
 
